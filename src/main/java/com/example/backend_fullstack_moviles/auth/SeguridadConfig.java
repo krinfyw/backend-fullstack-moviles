@@ -45,7 +45,10 @@ class SeguridadConfig {
         var login = rutas.matcher(HttpMethod.POST, "/api/v1/auth/login");
         var sesion = rutas.matcher(HttpMethod.GET, "/api/v1/auth/sesion");
         var listar =rutas.matcher(HttpMethod.GET, "/api/v1/usuarios");
+        var obtener = rutas.matcher(HttpMethod.GET, "/api/v1/usuarios/{id}");
+        var crear = rutas.matcher(HttpMethod.POST, "/api/v1/usuarios");
         var modificar = rutas.matcher(HttpMethod.PUT, "/api/v1/usuarios/{id}");
+        var activar = rutas.matcher(HttpMethod.PUT, "/api/v1/usuarios/{id}/activar");
         var desactivar = rutas.matcher(HttpMethod.DELETE, "/api/v1/usuarios/{id}");
 
         var roles = new JwtGrantedAuthoritiesConverter();
@@ -58,7 +61,7 @@ class SeguridadConfig {
         return http
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .csrf(csrf -> csrf.ignoringRequestMatchers(registro, login, modificar, desactivar))
+                .csrf(csrf -> csrf.ignoringRequestMatchers(registro, login, crear, modificar, activar, desactivar))
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(registro, login).permitAll()
@@ -67,7 +70,7 @@ class SeguridadConfig {
                                 rutas.matcher("/swagger-ui/**"),
                                 rutas.matcher("/v3/api-docs/**")).permitAll()
                         .requestMatchers(sesion).authenticated()
-                        .requestMatchers(listar,modificar, desactivar).hasRole("ADMIN")
+                        .requestMatchers(listar, obtener, crear, modificar, activar, desactivar).hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth2 ->
                         oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(converter)))
