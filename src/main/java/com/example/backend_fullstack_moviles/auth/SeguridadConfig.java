@@ -51,6 +51,9 @@ class SeguridadConfig {
         var activar = rutas.matcher(HttpMethod.PUT, "/api/v1/usuarios/{id}/activar");
         var desactivar = rutas.matcher(HttpMethod.DELETE, "/api/v1/usuarios/{id}");
 
+        var catalogo = rutas.matcher(HttpMethod.GET, "/api/v1/catalogo/productos");
+        var categorias = rutas.matcher(HttpMethod.GET, "/api/v1/catalogo/categorias");
+
         var roles = new JwtGrantedAuthoritiesConverter();
         roles.setAuthoritiesClaimName("rol");
         roles.setAuthorityPrefix("ROLE_");
@@ -65,6 +68,8 @@ class SeguridadConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(registro, login).permitAll()
+                        .requestMatchers(catalogo).permitAll()
+                        .requestMatchers(catalogo, categorias).permitAll()
                         .requestMatchers(
                                 rutas.matcher("/swagger-ui.html"),
                                 rutas.matcher("/swagger-ui/**"),
