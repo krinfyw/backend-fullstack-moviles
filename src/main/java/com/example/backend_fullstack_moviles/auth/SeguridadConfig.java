@@ -54,6 +54,9 @@ class SeguridadConfig {
         var catalogo = rutas.matcher(HttpMethod.GET, "/api/v1/catalogo/productos");
         var categorias = rutas.matcher(HttpMethod.GET, "/api/v1/catalogo/categorias");
 
+        var crearPedido = rutas.matcher(HttpMethod.POST, "/api/v1/pedidos");
+        var misPedidos = rutas.matcher(HttpMethod.GET, "/api/v1/pedidos/mis");
+
         var roles = new JwtGrantedAuthoritiesConverter();
         roles.setAuthoritiesClaimName("rol");
         roles.setAuthorityPrefix("ROLE_");
@@ -68,7 +71,6 @@ class SeguridadConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(registro, login).permitAll()
-                        .requestMatchers(catalogo).permitAll()
                         .requestMatchers(catalogo, categorias).permitAll()
                         .requestMatchers(
                                 rutas.matcher("/swagger-ui.html"),
@@ -76,6 +78,8 @@ class SeguridadConfig {
                                 rutas.matcher("/v3/api-docs/**")).permitAll()
                         .requestMatchers(sesion).authenticated()
                         .requestMatchers(listar, obtener, crear, modificar, activar, desactivar).hasRole("ADMIN")
+                        .requestMatchers(crearPedido).hasRole("CLIENTE")
+                        .requestMatchers(misPedidos).hasRole("CLIENTE")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth2 ->
                         oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(converter)))
