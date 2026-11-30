@@ -1,58 +1,77 @@
 # Sonido Vivo · API REST
 
-API REST de la tienda online de instrumentos y equipos musicales de Sonido Vivo (Viña del Mar, Región de Valparaíso), hecha con Spring Boot para DSY1104 Desarrollo Fullstack II (Duoc UC, 2026). La consume el [frontend en React](https://github.com/martin-perezr/audio-vivo-react).
+API REST de la tienda online de instrumentos y equipos musicales Sonido Vivo, desarrollada con Spring Boot para DSY1104 Desarrollo Fullstack II, Duoc UC, 2026.
 
-La API corre en una instancia EC2 de AWS y guarda los datos en MySQL sobre Amazon RDS. JdbcTemplate ejecuta SQL con parámetros, Flyway versiona el esquema y springdoc genera la documentación OpenAPI y Swagger UI. El alcance de este avance es el registro, el inicio de sesión con JWT y el inicio de la administración de usuarios.
+El backend implementa registro, autenticación con JWT, revalidación de sesión, administración de usuarios, consulta del catálogo y creación y consulta de pedidos.
 
-## Documentación de la API (Swagger)
-
-| Qué | Dirección |
-| --- | --- |
-| Swagger UI | http://IP-ec2:8080/swagger-ui.html |
-| OpenAPI (JSON) | http://IP-ec2:8080/v3/api-docs |
-
-En local, las mismas rutas funcionan con `http://localhost:8080`.
-
-La IP pública de la EC2 cambia cada vez que la instancia se detiene y se vuelve a iniciar. Si la dirección no responde, hay que revisar la IP actual en la consola de AWS (EC2 → Instances → Public IPv4 address) y actualizar esta tabla.
-
-Para probar las rutas protegidas desde Swagger: hacer login en `POST /api/v1/auth/login`, copiar el `token` de la respuesta, presionar **Authorize** y pegarlo.
+Repositorio del frontend: [audio-vivo-react](https://github.com/martin-perezr/audio-vivo-react).
 
 ## Integrantes
 
-- Santiago Aburto (san.matheo@duocuc.cl)
-- Vicente Aninao (vi.aninao@duocuc.cl)
-- Martín Pérez (mart.perezr@duocuc.cl)
-
+- Santiago Aburto
+- Vicente Aninao
+- Martín Pérez
 
 ## Tecnologías
 
 | Uso | Herramienta |
 | --- | --- |
 | Lenguaje | Java 21 |
-| Framework | Spring Boot 4 (Web MVC, Validation) |
-| Seguridad | Spring Security, OAuth2 Resource Server (JWT) y Argon2 (Bouncy Castle) |
+| Framework | Spring Boot 4 |
+| Seguridad | Spring Security, JWT y Argon2 |
 | Acceso a datos | JdbcTemplate |
 | Base de datos | MySQL en Amazon RDS |
 | Migraciones | Flyway |
-| Documentación | springdoc-openapi (Swagger UI) |
-| Compilación | Maven (incluye `mvnw`) |
-| Servidor | Amazon EC2 (Ubuntu) |
+| Documentación | springdoc-openapi y Swagger UI |
+| Compilación | Maven Wrapper |
+| Servidor | Amazon EC2 con Ubuntu |
+
+## Documentación de la API
+
+Reemplazar `<IP-PUBLICA-EC2>` por la dirección pública actual de la instancia.
+
+| Recurso | Dirección |
+| --- | --- |
+| Swagger UI | `http://<IP-PUBLICA-EC2>:8080/swagger-ui.html` |
+| OpenAPI JSON | `http://<IP-PUBLICA-EC2>:8080/v3/api-docs` |
+
+Para probar rutas protegidas desde Swagger:
+
+1. Ejecutar `POST /api/v1/auth/login`.
+2. Copiar el valor de `token` de la respuesta.
+3. Presionar **Authorize** y pegar solamente el token.
+4. Ejecutar el endpoint correspondiente al rol de la cuenta.
+
+Las peticiones protegidas utilizan el encabezado:
+
+```http
+Authorization: Bearer <token>
+```
 
 ## Endpoints
 
-Todas las rutas parten de `/api/v1`.
+Todas las rutas de esta tabla tienen el prefijo `/api/v1`.
 
-| Método | Ruta | Acceso | Qué hace |
+| Método | Ruta | Acceso | Descripción |
 | --- | --- | --- | --- |
-| POST | `/auth/register` | Público | Crea una cuenta de cliente. Responde 201. |
-| POST | `/auth/login` | Público | Devuelve el JWT y los datos del usuario. |
-| GET | `/usuarios` | ADMIN | Lista los usuarios. |
-| PUT | `/usuarios/{id}` | ADMIN | Modifica nombre y correo. Responde 204. |
-| DELETE | `/usuarios/{id}` | ADMIN | Desactiva la cuenta. Responde 204. |
+| POST | `/auth/register` | Público | Registra un cliente. |
+| POST | `/auth/login` | Público | Devuelve un JWT y los datos del usuario. |
+| GET | `/auth/sesion` | Autenticado | Comprueba que la cuenta siga activa y conserve el rol del token. |
+| GET | `/usuarios` | ADMIN | Lista usuarios. |
+| GET | `/usuarios/{id}` | ADMIN | Consulta un usuario por su ID. |
+| POST | `/usuarios` | ADMIN | Crea un usuario con el rol indicado. |
+| PUT | `/usuarios/{id}` | ADMIN | Modifica nombre y correo. |
+| PUT | `/usuarios/{id}/activar` | ADMIN | Reactiva una cuenta. |
+| DELETE | `/usuarios/{id}` | ADMIN | Desactiva una cuenta. |
+| GET | `/catalogo/categorias` | Público | Lista las categorías. |
+| GET | `/catalogo/productos` | Público | Lista productos del catálogo. |
+| POST | `/pedidos` | CLIENTE | Crea un pedido y descuenta stock. |
+| GET | `/pedidos/mis` | CLIENTE | Lista los pedidos del usuario autenticado. |
 
-Cualquier otra ruta responde 403.
+El pedido se asocia al usuario identificado por el JWT.
+El servidor obtiene los precios desde la base de datos y calcula el total.
 
-**Registro**
+### Registro
 
 ```json
 {
@@ -63,8 +82,9 @@ Cualquier otra ruta responde 403.
 ```
 
 La contraseña debe tener entre 12 y 128 caracteres.
+El registro público crea cuentas de cliente.
 
-**Login**
+### Login
 
 ```json
 {
@@ -74,129 +94,263 @@ La contraseña debe tener entre 12 y 128 caracteres.
 }
 ```
 
-`aplicacion` es opcional: acepta `SONIDO_VIVO` (valor por defecto) o `MOVIL`. La respuesta trae `id`, `nombre`, `rol`, `token` y `expiraEnSegundos`.
+`aplicacion` es opcional y acepta `SONIDO_VIVO` o `MOVIL`.
+Su valor por defecto es `SONIDO_VIVO`.
 
-Las rutas de ADMIN se llaman con el encabezado `Authorization: Bearer <token>`.
+La respuesta incluye `id`, `nombre`, `rol`, `token` y `expiraEnSegundos`.
 
-**Códigos de respuesta**
+### Creación de pedidos
 
-| Código | Cuándo |
-| --- | --- |
-| 400 | Faltan datos o no cumplen las validaciones. |
-| 401 | Credenciales inválidas, cuenta desactivada o token ausente o vencido. |
-| 403 | El token es válido pero el rol no es ADMIN. |
-| 404 | El usuario no existe. |
-| 409 | El correo ya está registrado. |
+Ejemplo con retiro en tienda:
 
-## Cómo configurar
-
-Se necesitan Java 21 y una base MySQL (local o RDS). Maven no hace falta: el proyecto trae `mvnw`.
-
-Las claves reales **no se suben a GitHub**. Se escriben en `src/main/resources/application.properties`:
-
-```properties
-spring.datasource.url=jdbc:mysql://<endpoint-rds>:3306/sonido_vivo_DB
-spring.datasource.username=<usuario>
-spring.datasource.password=<contraseña>
-
-# Secreto del JWT. Se genera con: openssl rand -hex 32
-app.jwt.secret=<secreto-generado>
-
-app.cors.origen=http://IP-ec2:5173
+```json
+{
+  "nombre": "Ana",
+  "apellidos": "Rojas",
+  "correo": "ana@correo.cl",
+  "entrega": "RETIRO",
+  "direccion": null,
+  "comuna": null,
+  "items": [
+    {
+      "id": 1,
+      "cantidad": 1
+    }
+  ]
+}
 ```
 
-`app.cors.origen` acepta un solo origen. Si el frontend se abre desde otra dirección, el navegador bloquea las peticiones por CORS.
+El producto debe existir y tener stock suficiente.
+Para `DESPACHO`, se deben indicar dirección y comuna.
 
-Flyway crea las tablas en el primer arranque con las migraciones de `src/main/resources/db/migration`.
+La respuesta correcta es `201` e incluye el ID del pedido creado.
 
-## Cómo desplegar en EC2
+### Códigos de respuesta
 
-1. Levantar la instancia EC2 desde la consola de AWS.
-2. Conectarse a la instancia por SSH.
-3. Modificar `src/main/resources/application.properties` con los datos del RDS (ver [Cómo configurar](#cómo-configurar)).
-4. Generar el secreto del JWT, copiarlo y pegarlo en `app.jwt.secret`:
+| Código | Significado |
+| --- | --- |
+| 200 | Consulta o autenticación correcta. |
+| 201 | Recurso creado. |
+| 204 | Modificación, activación o desactivación correcta. |
+| 400 | Datos inválidos. |
+| 401 | Credenciales, token o sesión inválidos. |
+| 403 | Acceso denegado para el rol de la cuenta. |
+| 404 | Recurso no encontrado. |
+| 409 | Conflicto, como correo duplicado o stock insuficiente. |
 
-   ```bash
-   openssl rand -hex 32
-   ```
+## Configuración local del backend
 
-5. Iniciar Spring Boot. La API queda en el puerto 8080:
+Se necesitan Java 21 y una base de datos MySQL.
+El repositorio incluye Maven Wrapper.
 
-   ```bash
-   ./mvnw spring-boot:run
-   ```
+Crear `application-local.properties` en la raíz del backend, junto a `pom.xml`.
 
-6. Clonar el repositorio del frontend en la misma instancia:
+Este archivo está incluido en `.gitignore` y contiene la configuración privada del entorno:
 
-   ```bash
-   git clone https://github.com/martin-perezr/audio-vivo-react.git
-   cd audio-vivo-react
-   ```
+```properties
+spring.datasource.url=jdbc:mysql://<ENDPOINT-RDS>:3306/sonido_vivo_DB
+spring.datasource.username=<USUARIO-MYSQL>
+spring.datasource.password=<CLAVE-MYSQL>
 
-7. Crear el archivo `.env.local` en la raíz del frontend con la IP pública de la EC2:
+app.jwt.secret=<SECRETO-GENERADO>
+app.jwt.expiracion-minutos=60
 
-   ```
-   VITE_API_URL=http://<IP-PUBLICA-EC2>:8080
-   ```
+app.cors.origen=http://<IP-PUBLICA-EC2>:5173
 
-8. Instalar las dependencias y levantar el frontend abierto hacia afuera:
+server.address=0.0.0.0
+server.port=8080
+```
 
-   ```bash
-   npm install
-   npm run dev -- --host 0.0.0.0
-   ```
+Generar el secreto JWT con:
 
-9. Abrir `http://<IP-PUBLICA-EC2>:5173` en el navegador.
+```bash
+openssl rand -hex 32
+```
 
-## Despliegue en AWS
+`src/main/resources/application.properties` debe conservar únicamente valores de ejemplo o configuración sin secretos.
+
+Las credenciales que hayan quedado expuestas en el historial deben cambiarse.
+Agregar un archivo a `.gitignore` no elimina información de commits anteriores.
+
+## Ejecución del backend
+
+Desde la raíz del backend:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+```
+
+Flyway aplica automáticamente las migraciones pendientes al iniciar.
+
+## Ejecución del frontend
+
+En la raíz del repositorio `audio-vivo-react`, crear `.env.local`:
+
+```properties
+VITE_API_URL=http://<IP-PUBLICA-EC2>:8080
+```
+
+Instalar dependencias y ejecutar:
+
+```bash
+npm install
+npm run dev -- --host 0.0.0.0 --port 5173 --strictPort
+```
+
+El frontend queda disponible en:
+
+```text
+http://<IP-PUBLICA-EC2>:5173
+```
+
+El origen configurado en `app.cors.origen` debe coincidir con la dirección usada para abrir el frontend, incluyendo el puerto y sin una barra final.
+
+## Conectividad en AWS
 
 | Recurso | Configuración |
 | --- | --- |
-| EC2 | Ubuntu con Java 21. La API corre en el puerto 8080 y el frontend en el 5173. |
-| Security Group de la EC2 | Entradas TCP 22 (SSH), 8080 (API) y 5173 (frontend). |
-| RDS | MySQL. Su Security Group permite el puerto 3306 desde el Security Group de la EC2. |
+| EC2 | Ejecuta backend y frontend. |
+| SSH | TCP 22, permitido desde la IP del desarrollador. |
+| Backend | TCP 8080, permitido desde los clientes que utilizarán la API. |
+| Frontend | TCP 5173, permitido desde los dispositivos de prueba. |
+| RDS | MySQL privado, accesible desde la EC2. |
+| Security Group del RDS | Entrada TCP 3306 cuyo origen es un Security Group asociado a la EC2. |
 
-Cada vez que cambia la IP pública de la EC2 hay que actualizar `app.cors.origen` en el backend, `VITE_API_URL` en el `.env.local` del frontend y la dirección de Swagger en este README.
+La EC2 y el RDS utilizados en este despliegue pertenecen a la misma VPC.
 
-## Base de datos
+Si cambia la IP pública de la EC2, actualizar `app.cors.origen`, `VITE_API_URL` y las direcciones utilizadas para acceder al proyecto.
 
-El esquema está en `V1__crear_esquema_inicial.sql`.
+## Migraciones de base de datos
 
-| Tabla | Contenido |
+Las migraciones están en `src/main/resources/db/migration`.
+
+| Migración | Propósito |
 | --- | --- |
-| `usuario` | Cuentas compartidas por Sonido Vivo y la app móvil. |
-| `usuario_aplicacion` | Rol de cada cuenta en cada aplicación. Sin fila, la cuenta no entra a esa aplicación. |
-| `categoria` y `producto` | Catálogo de la tienda. |
-| `pedido` y `detalle_pedido` | Pedidos y sus líneas. El total lo calcula el servidor. |
-| `mensaje_contacto` | Mensajes del formulario Contáctanos. |
+| V1 | Crea el esquema inicial. |
+| V2 | Agrega cuentas de prueba para la aplicación móvil. |
+| V3 | Carga el catálogo inicial. |
 
-`V2__cuentas_movil_de_prueba.sql` agrega dos cuentas de prueba de la app móvil: `docente@duoc.cl` (DOCENTE) y `asistente@duoc.cl` (ASISTENTE).
+Los cambios posteriores al esquema deben incorporarse mediante nuevas migraciones, conservando las que ya fueron aplicadas.
 
-El registro siempre crea clientes. Para tener un administrador de Sonido Vivo, se cambia el rol directamente en la base:
+## Diagrama entidad-relación
 
-```sql
-UPDATE usuario_aplicacion ua
-JOIN usuario u ON u.id = ua.usuario_id
-SET ua.rol = 'ADMIN'
-WHERE u.correo = 'correo-del-admin@correo.cl' AND ua.aplicacion = 'SONIDO_VIVO';
+El diagrama muestra las entidades principales y algunos de sus atributos.
+
+```mermaid
+erDiagram
+    direction TB
+
+    usuario ||--o{ usuario_aplicacion : tiene
+    usuario ||--o{ pedido : realiza
+    usuario |o--o{ mensaje_contacto : envia
+    categoria ||--o{ producto : agrupa
+    pedido ||--|{ detalle_pedido : contiene
+    producto ||--o{ detalle_pedido : aparece_en
+
+    usuario {
+        bigint id PK
+        varchar nombre
+        varchar correo UK
+        varchar password_hash
+        boolean activo
+    }
+
+    usuario_aplicacion {
+        bigint usuario_id PK, FK
+        enum aplicacion PK
+        enum rol
+    }
+
+    categoria {
+        bigint id PK
+        varchar nombre UK
+        varchar slug UK
+    }
+
+    producto {
+        bigint id PK
+        varchar codigo UK
+        bigint categoria_id FK
+        varchar nombre
+        int precio
+        int stock
+        boolean activo
+    }
+
+    pedido {
+        bigint id PK
+        bigint usuario_id FK
+        datetime fecha
+        varchar nombre_contacto
+        varchar correo_contacto
+        enum entrega
+        varchar direccion
+        varchar comuna
+        enum estado
+        int total
+    }
+
+    detalle_pedido {
+        bigint id PK
+        bigint pedido_id FK
+        bigint producto_id FK
+        int cantidad
+        int precio_unitario
+    }
+
+    mensaje_contacto {
+        bigint id PK
+        bigint usuario_id FK
+        varchar nombre
+        varchar correo
+        text mensaje
+        datetime fecha
+    }
 ```
 
-## Estructura del proyecto
+Cada usuario puede tener un rol por aplicación.
+Un pedido pertenece al usuario autenticado y contiene uno o más detalles.
+Un mensaje de contacto puede estar asociado a un usuario o enviarse sin una cuenta.
 
+La tabla técnica `flyway_schema_history` registra las migraciones aplicadas y se omite del diagrama.
+
+## Diagrama de secuencia del inicio de sesión
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Persona
+    participant Front as Frontend React
+    participant API as Backend Spring Boot
+    participant BD as MySQL en RDS
+
+    Persona->>Front: Ingresa correo y contraseña
+    Front->>API: POST /api/v1/auth/login
+    API->>BD: Consulta usuario y rol de la aplicación
+    BD-->>API: Datos de autenticación
+    API->>API: Valida credenciales y estado
+
+    alt Autenticación correcta
+        API->>API: Genera JWT firmado
+        API-->>Front: 200 con token y datos del usuario
+        Front->>Front: Guarda sesión en sessionStorage
+        Front-->>Persona: Muestra la página correspondiente
+    else Autenticación rechazada
+        API-->>Front: 401
+        Front-->>Persona: Muestra el error de acceso
+    end
 ```
-src/main/
-├── java/com/example/backend_fullstack_moviles/
-│   ├── auth/         Registro, login, JWT (JwtConfig) y seguridad y CORS (SeguridadConfig)
-│   ├── usuarios/     Listar, modificar y desactivar usuarios
-│   ├── OpenApiConfig.java                     esquema Bearer para Swagger
-│   └── BackendFullstackMovilesApplication.java
-└── resources/
-    ├── application.properties                 configuración con valores de ejemplo
-    └── db/migration/                          migraciones de Flyway (V1, V2)
-```
 
-Cada módulo separa el controlador (rutas y validación), el servicio (reglas) y el repositorio (SQL con JdbcTemplate).
+Al recargar una ruta protegida, el frontend consulta `GET /api/v1/auth/sesion` para revalidar la sesión contra la base de datos.
 
-## Repositorio del frontend
+## Organización del backend
 
-https://github.com/martin-perezr/audio-vivo-react
+- `auth`: registro, login, JWT, seguridad, CORS y revalidación de sesión.
+- `usuarios`: consulta, creación, modificación, activación y desactivación de usuarios.
+- `catalogo`: consulta de categorías y productos.
+- `pedidos`: creación de pedidos, cálculo del total, descuento de stock y consulta de pedidos propios.
+- `OpenApiConfig.java`: configuración de OpenAPI y autenticación Bearer en Swagger.
+- `src/main/resources/db/migration`: migraciones de Flyway.
+
+Los módulos separan controladores, servicios y repositorios.
+Los repositorios ejecutan SQL con parámetros mediante JdbcTemplate.
