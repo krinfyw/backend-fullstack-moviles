@@ -52,7 +52,7 @@ class ProductoController {
         service.desactivar(id);
     }
 
-    @PutMapping ("/activar/{id}")
+    @PutMapping ("/{id}/activar")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation (summary = "Activa un producto")
     void activarProducto(@PathVariable long id){

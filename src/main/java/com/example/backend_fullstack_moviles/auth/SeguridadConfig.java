@@ -56,7 +56,7 @@ class SeguridadConfig {
 
         var crearPedido = rutas.matcher(HttpMethod.POST, "/api/v1/pedidos");
         var misPedidos = rutas.matcher(HttpMethod.GET, "/api/v1/pedidos/mis");
-
+        var detallePedido = rutas.matcher(HttpMethod.GET, "/api/v1/pedidos/{id}");
         var roles = new JwtGrantedAuthoritiesConverter();
         roles.setAuthoritiesClaimName("rol");
         roles.setAuthorityPrefix("ROLE_");
@@ -79,8 +79,8 @@ class SeguridadConfig {
                         .requestMatchers(sesion).authenticated()
                         .requestMatchers(listar, obtener, crear, modificar, activar, desactivar).hasRole("ADMIN")
                         .requestMatchers(crearPedido).hasRole("CLIENTE")
-                        .requestMatchers(misPedidos).hasRole("CLIENTE")
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                        .requestMatchers(misPedidos, detallePedido).hasRole("CLIENTE")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth2 ->
                         oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(converter)))

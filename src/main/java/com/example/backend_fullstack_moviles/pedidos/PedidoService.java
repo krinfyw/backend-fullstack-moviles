@@ -84,8 +84,14 @@ class PedidoService {
         }
             return pedidoId;
         }
-        java.util.List<PedidoRespuesta> listarDeUsuario(long usuarioId) {
+        java.util.List<PedidoResumen> listarDeUsuario(long usuarioId) {
             return repository.listarDeUsuario(usuarioId);
         }
 
+    PedidoRespuesta detalle(long usuarioId, long pedidoId){
+        return repository.buscarDeUsuario(usuarioId, pedidoId)
+        .orElseThrow(() -> new ResponseStatusException(
+            HttpStatus.NOT_FOUND, "Pedido no encontrado."
+        ));
+    }
 }

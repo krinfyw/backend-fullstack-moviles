@@ -73,48 +73,26 @@ class PedidoRepository {
         return filas == 1;
     }
 
-    List<PedidoRespuesta> listarDeUsuario(long usuarioId) {
-        String sql = """
-                SELECT id, fecha, nombre_contacto, apellidos_contacto,
-                       correo_contacto, entrega, direccion, comuna, estado, total
-                FROM pedido
-                WHERE usuario_id = ?
-                ORDER BY fecha DESC
-                """;
+        List<PedidoResumen> listarDeUsuario(long usuarioId) {
+                String sql = """
+                        SELECT p.id, p.fecha, p.estado, p.entrega, p.total,
+                                COALESCE(SUM(dp.cantidad), 0) AS cantidad_items
+                        FROM pedido p
+                        LEFT JOIN detalle_pedido dp ON dp.pedido_id = p.id
+                        WHERE p.usuario_id = ?
+                        GROUP BY p.id
+                        ORDER BY p.fecha DESC
+                        """;
 
-        List<CabeceraPedido> cabeceras = jdbc.query(sql, (rs, fila) ->
-                new CabeceraPedido(
+                return jdbc.query(sql, (rs, fila) -> new PedidoResumen(
                         rs.getLong("id"),
                         rs.getTimestamp("fecha").toLocalDateTime(),
-                        rs.getString("nombre_contacto"),
-                        rs.getString("apellidos_contacto"),
-                        rs.getString("correo_contacto"),
-                        rs.getString("entrega"),
-                        rs.getString("direccion"),
-                        rs.getString("comuna"),
-                        rs.getString("estado"),
-                        rs.getLong("total")
+                        rs.getString("estado").toLowerCase(Locale.ROOT),
+                        rs.getString("entrega").toLowerCase(Locale.ROOT),
+                        rs.getLong("total"),
+                        rs.getInt("cantidad_items")
                 ), usuarioId);
-
-        List<PedidoRespuesta> pedidos = new ArrayList<>();
-
-        for (CabeceraPedido pedido : cabeceras) {
-            pedidos.add(new PedidoRespuesta(
-                    pedido.id(),
-                    pedido.fecha(),
-                    pedido.nombre(),
-                    pedido.apellidos(),
-                    pedido.correo(),
-                    pedido.entrega().toLowerCase(Locale.ROOT),
-                    pedido.direccion(),
-                    pedido.comuna(),
-                    pedido.estado().toLowerCase(Locale.ROOT),
-                    pedido.total(),
-                    listarItems(pedido.id())
-            ));
         }
-        return pedidos;
-    }
 
     private List<PedidoRespuesta.Item> listarItems(long pedidoId) {
         String sql = """
@@ -141,6 +119,29 @@ class PedidoRepository {
         ), pedidoId);
     }
 
+    Optional<PedidoRespuesta> buscarDeUsuario(long usuarioId, long pedidoId){
+        String sql = """
+                SELECT p.id, p.fecha, p.estado, p.entrega, p.total,
+                       p.nombre_contacto, p.apellidos_contacto, p.correo_contacto,
+                       p.direccion, p.comuna
+                FROM pedido p
+                WHERE p.usuario_id = ? AND p.id = ?
+                """;
+
+        return jdbc.query(sql, (rs, fila) -> new PedidoRespuesta(
+                rs.getLong("id"),
+                rs.getTimestamp("fecha").toLocalDateTime(),
+                rs.getString("nombre_contacto"),
+                rs.getString("apellidos_contacto"),
+                rs.getString("correo_contacto"),
+                rs.getString("entrega").toLowerCase(Locale.ROOT),
+                rs.getString("direccion"),
+                rs.getString("comuna"),
+                rs.getString("estado").toLowerCase(Locale.ROOT),
+                rs.getLong("total"),
+                listarItems(rs.getLong("id"))
+        ), usuarioId, pedidoId).stream().findFirst();
+    }
     private record CabeceraPedido(
             long id,
             LocalDateTime fecha,
