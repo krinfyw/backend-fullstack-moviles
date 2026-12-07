@@ -80,6 +80,7 @@ class SeguridadConfig {
                         .requestMatchers(listar, obtener, crear, modificar, activar, desactivar).hasRole("ADMIN")
                         .requestMatchers(crearPedido).hasRole("CLIENTE")
                         .requestMatchers(misPedidos).hasRole("CLIENTE")
+                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth2 ->
                         oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(converter)))
