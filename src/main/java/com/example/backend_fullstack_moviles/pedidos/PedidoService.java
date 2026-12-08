@@ -84,8 +84,58 @@ class PedidoService {
         }
             return pedidoId;
         }
-        java.util.List<PedidoRespuesta> listarDeUsuario(long usuarioId) {
+        java.util.List<PedidoResumen> listarDeUsuario(long usuarioId) {
             return repository.listarDeUsuario(usuarioId);
         }
 
+    PedidoRespuesta detalle(long usuarioId, long pedidoId){
+        return repository.buscarDeUsuario(usuarioId, pedidoId)
+        .orElseThrow(() -> new ResponseStatusException(
+            HttpStatus.NOT_FOUND, "Pedido no encontrado."
+        ));
+    }
+
+    // ---------- Administración (solo ADMIN) ----------
+
+    java.util.List<PedidoAdminResumen> listarTodos() {
+        return repository.listarTodos();
+    }
+
+    PedidoRespuesta detalleAdmin(long pedidoId) {
+        return repository.buscarPorId(pedidoId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Pedido no encontrado."));
+    }
+
+    /**
+     * El estado solo avanza:
+     * DESPACHO: PREPARACION -> DESPACHADO -> ENTREGADO
+     * RETIRO:   PREPARACION -> ENTREGADO (no se despacha)
+     */
+    @Transactional
+    void cambiarEstado(long pedidoId, String estado) {
+        String nuevo = estado.toUpperCase(java.util.Locale.ROOT);
+        var actual = repository.bloquearEstado(pedidoId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Pedido no encontrado."));
+
+        if (!transicionValida(actual.estado(), nuevo, actual.entrega())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "No se puede pasar un pedido de " + actual.estado()
+                            + " a " + nuevo + " (entrega " + actual.entrega() + ")."
+            );
+        }
+        repository.cambiarEstado(pedidoId, nuevo);
+    }
+
+    private static boolean transicionValida(String actual, String nuevo, String entrega) {
+        return switch (actual) {
+            case "PREPARACION" -> "DESPACHO".equals(entrega)
+                    ? "DESPACHADO".equals(nuevo)
+                    : "ENTREGADO".equals(nuevo);
+            case "DESPACHADO" -> "ENTREGADO".equals(nuevo);
+            default -> false;
+        };
+    }
 }

@@ -1,8 +1,8 @@
 package com.example.backend_fullstack_moviles.pedidos;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -73,48 +73,26 @@ class PedidoRepository {
         return filas == 1;
     }
 
-    List<PedidoRespuesta> listarDeUsuario(long usuarioId) {
-        String sql = """
-                SELECT id, fecha, nombre_contacto, apellidos_contacto,
-                       correo_contacto, entrega, direccion, comuna, estado, total
-                FROM pedido
-                WHERE usuario_id = ?
-                ORDER BY fecha DESC
-                """;
+        List<PedidoResumen> listarDeUsuario(long usuarioId) {
+                String sql = """
+                        SELECT p.id, p.fecha, p.estado, p.entrega, p.total,
+                                COALESCE(SUM(dp.cantidad), 0) AS cantidad_items
+                        FROM pedido p
+                        LEFT JOIN detalle_pedido dp ON dp.pedido_id = p.id
+                        WHERE p.usuario_id = ?
+                        GROUP BY p.id
+                        ORDER BY p.fecha DESC
+                        """;
 
-        List<CabeceraPedido> cabeceras = jdbc.query(sql, (rs, fila) ->
-                new CabeceraPedido(
+                return jdbc.query(sql, (rs, fila) -> new PedidoResumen(
                         rs.getLong("id"),
                         rs.getTimestamp("fecha").toLocalDateTime(),
-                        rs.getString("nombre_contacto"),
-                        rs.getString("apellidos_contacto"),
-                        rs.getString("correo_contacto"),
-                        rs.getString("entrega"),
-                        rs.getString("direccion"),
-                        rs.getString("comuna"),
-                        rs.getString("estado"),
-                        rs.getLong("total")
+                        rs.getString("estado").toLowerCase(Locale.ROOT),
+                        rs.getString("entrega").toLowerCase(Locale.ROOT),
+                        rs.getLong("total"),
+                        rs.getInt("cantidad_items")
                 ), usuarioId);
-
-        List<PedidoRespuesta> pedidos = new ArrayList<>();
-
-        for (CabeceraPedido pedido : cabeceras) {
-            pedidos.add(new PedidoRespuesta(
-                    pedido.id(),
-                    pedido.fecha(),
-                    pedido.nombre(),
-                    pedido.apellidos(),
-                    pedido.correo(),
-                    pedido.entrega().toLowerCase(Locale.ROOT),
-                    pedido.direccion(),
-                    pedido.comuna(),
-                    pedido.estado().toLowerCase(Locale.ROOT),
-                    pedido.total(),
-                    listarItems(pedido.id())
-            ));
         }
-        return pedidos;
-    }
 
     private List<PedidoRespuesta.Item> listarItems(long pedidoId) {
         String sql = """
@@ -141,17 +119,77 @@ class PedidoRepository {
         ), pedidoId);
     }
 
-    private record CabeceraPedido(
-            long id,
-            LocalDateTime fecha,
-            String nombre,
-            String apellidos,
-            String correo,
-            String entrega,
-            String direccion,
-            String comuna,
-            String estado,
-            long total
-    ) {}
+    private static final String SELECT_PEDIDO = """
+            SELECT p.id, p.fecha, p.estado, p.entrega, p.total,
+                   p.nombre_contacto, p.apellidos_contacto, p.correo_contacto,
+                   p.direccion, p.comuna
+            FROM pedido p
+            """;
+
+    Optional<PedidoRespuesta> buscarDeUsuario(long usuarioId, long pedidoId) {
+        return jdbc.query(SELECT_PEDIDO + " WHERE p.usuario_id = ? AND p.id = ?",
+                this::mapearPedido, usuarioId, pedidoId).stream().findFirst();
+    }
+
+    Optional<PedidoRespuesta> buscarPorId(long pedidoId) {
+        return jdbc.query(SELECT_PEDIDO + " WHERE p.id = ?",
+                this::mapearPedido, pedidoId).stream().findFirst();
+    }
+
+    private PedidoRespuesta mapearPedido(ResultSet rs, int fila) throws SQLException {
+        return new PedidoRespuesta(
+                rs.getLong("id"),
+                rs.getTimestamp("fecha").toLocalDateTime(),
+                rs.getString("nombre_contacto"),
+                rs.getString("apellidos_contacto"),
+                rs.getString("correo_contacto"),
+                rs.getString("entrega").toLowerCase(Locale.ROOT),
+                rs.getString("direccion"),
+                rs.getString("comuna"),
+                rs.getString("estado").toLowerCase(Locale.ROOT),
+                rs.getLong("total"),
+                listarItems(rs.getLong("id"))
+        );
+    }
+
+    List<PedidoAdminResumen> listarTodos() {
+        String sql = """
+                SELECT p.id, p.fecha, p.nombre_contacto, p.apellidos_contacto,
+                       p.correo_contacto, p.estado, p.entrega, p.total,
+                       COALESCE(SUM(dp.cantidad), 0) AS cantidad_items
+                FROM pedido p
+                LEFT JOIN detalle_pedido dp ON dp.pedido_id = p.id
+                GROUP BY p.id
+                ORDER BY p.fecha DESC
+                """;
+
+        return jdbc.query(sql, (rs, fila) -> new PedidoAdminResumen(
+                rs.getLong("id"),
+                rs.getTimestamp("fecha").toLocalDateTime(),
+                rs.getString("nombre_contacto") + " " + rs.getString("apellidos_contacto"),
+                rs.getString("correo_contacto"),
+                rs.getString("estado").toLowerCase(Locale.ROOT),
+                rs.getString("entrega").toLowerCase(Locale.ROOT),
+                rs.getLong("total"),
+                rs.getInt("cantidad_items")
+        ));
+    }
+
+    // Lee estado y entrega bloqueando la fila hasta que termine la transacción,
+    // así dos admins no pueden cambiar el mismo pedido a la vez.
+    Optional<EstadoPedido> bloquearEstado(long pedidoId) {
+        return jdbc.query("""
+                SELECT estado, entrega FROM pedido WHERE id = ? FOR UPDATE
+                """, (rs, fila) -> new EstadoPedido(
+                rs.getString("estado"),
+                rs.getString("entrega")
+        ), pedidoId).stream().findFirst();
+    }
+
+    void cambiarEstado(long pedidoId, String estado) {
+        jdbc.update("UPDATE pedido SET estado = ? WHERE id = ?", estado, pedidoId);
+    }
+
+    record EstadoPedido(String estado, String entrega) {}
     record ProductoVenta(long id, int precio, int stock) {}
 }

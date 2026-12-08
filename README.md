@@ -2,7 +2,7 @@
 
 API REST de la tienda online de instrumentos y equipos musicales Sonido Vivo, desarrollada con Spring Boot para DSY1104 Desarrollo Fullstack II, Duoc UC, 2026.
 
-El backend implementa registro, autenticación con JWT, revalidación de sesión, administración de usuarios, consulta del catálogo y creación y consulta de pedidos.
+El backend implementa registro, autenticación con JWT, revalidación de sesión, administración de usuarios, consulta del catálogo, administración de productos, creación y consulta de pedidos con su comprobante, y gestión del estado de los pedidos.
 
 Repositorio del frontend: [audio-vivo-react](https://github.com/martin-perezr/audio-vivo-react).
 
@@ -65,11 +65,21 @@ Todas las rutas de esta tabla tienen el prefijo `/api/v1`.
 | DELETE | `/usuarios/{id}` | ADMIN | Desactiva una cuenta. |
 | GET | `/catalogo/categorias` | Público | Lista las categorías. |
 | GET | `/catalogo/productos` | Público | Lista productos del catálogo. |
+| GET | `/admin/productos` | ADMIN | Lista todos los productos, incluidos los desactivados. |
+| POST | `/admin/productos` | ADMIN | Crea un producto. |
+| PUT | `/admin/productos/{id}` | ADMIN | Modifica un producto. |
+| DELETE | `/admin/productos/{id}` | ADMIN | Desactiva un producto (lo retira del catálogo sin borrarlo). |
+| PUT | `/admin/productos/{id}/activar` | ADMIN | Reactiva un producto. |
 | POST | `/pedidos` | CLIENTE | Crea un pedido y descuenta stock. |
-| GET | `/pedidos/mis` | CLIENTE | Lista los pedidos del usuario autenticado. |
+| GET | `/pedidos/mis` | CLIENTE | Lista el resumen de los pedidos del usuario autenticado (historial). |
+| GET | `/pedidos/{id}` | CLIENTE | Devuelve el detalle de un pedido propio (comprobante). |
+| GET | `/admin/pedidos` | ADMIN, VENDEDOR | Lista todos los pedidos. |
+| GET | `/admin/pedidos/{id}` | ADMIN, VENDEDOR | Devuelve el detalle de cualquier pedido. |
+| PUT | `/admin/pedidos/{id}/estado` | ADMIN, VENDEDOR | Cambia el estado de un pedido. |
 
 El pedido se asocia al usuario identificado por el JWT.
 El servidor obtiene los precios desde la base de datos y calcula el total.
+Un cliente solo puede consultar sus propios pedidos: si pide uno ajeno o inexistente, recibe `404`.
 
 ### Registro
 
@@ -125,6 +135,66 @@ Para `DESPACHO`, se deben indicar dirección y comuna.
 
 La respuesta correcta es `201` e incluye el ID del pedido creado.
 
+### Productos
+
+Cuerpo de `POST /admin/productos` y `PUT /admin/productos/{id}`:
+
+```json
+{
+  "codigo": "GA001",
+  "categoriaId": 1,
+  "nombre": "Guitarra acústica",
+  "marca": "Yamaha",
+  "modelo": "F310",
+  "precio": 159990,
+  "stock": 10,
+  "descripcion": "Guitarra acústica de cuerdas de acero.",
+  "imagen": "guitarra-f310.jpg"
+}
+```
+
+`codigo`, `categoriaId`, `nombre`, `marca` y `precio` son obligatorios; `precio` debe ser mayor que 0 y `stock` no puede ser negativo.
+Un código repetido responde `409` y una categoría inexistente responde `400`.
+
+### Historial y comprobante
+
+`GET /pedidos/mis` devuelve un resumen por pedido, del más reciente al más antiguo:
+
+```json
+[
+  {
+    "id": 12,
+    "fecha": "2026-12-07T18:30:00",
+    "estado": "preparacion",
+    "entrega": "despacho",
+    "total": 319980,
+    "cantidadItems": 2
+  }
+]
+```
+
+`GET /pedidos/{id}` devuelve el comprobante completo: datos de contacto, entrega, estado, total e ítems con el precio unitario al momento de la compra.
+
+### Estado de los pedidos
+
+Cuerpo de `PUT /admin/pedidos/{id}/estado`:
+
+```json
+{
+  "estado": "despachado"
+}
+```
+
+El estado acepta `preparacion`, `despachado` o `entregado`, en mayúsculas o minúsculas, y solo puede avanzar:
+
+| Entrega | Transiciones permitidas |
+| --- | --- |
+| `DESPACHO` | `preparacion` → `despachado` → `entregado` |
+| `RETIRO` | `preparacion` → `entregado` |
+
+Una transición no permitida, como retroceder o despachar un pedido de retiro, responde `409`.
+Un estado desconocido responde `400`.
+
 ### Códigos de respuesta
 
 | Código | Significado |
@@ -136,7 +206,7 @@ La respuesta correcta es `201` e incluye el ID del pedido creado.
 | 401 | Credenciales, token o sesión inválidos. |
 | 403 | Acceso denegado para el rol de la cuenta. |
 | 404 | Recurso no encontrado. |
-| 409 | Conflicto, como correo duplicado o stock insuficiente. |
+| 409 | Conflicto, como correo o código duplicado, stock insuficiente o cambio de estado no permitido. |
 
 ## Configuración local del backend
 
@@ -347,8 +417,9 @@ Al recargar una ruta protegida, el frontend consulta `GET /api/v1/auth/sesion` p
 
 - `auth`: registro, login, JWT, seguridad, CORS y revalidación de sesión.
 - `usuarios`: consulta, creación, modificación, activación y desactivación de usuarios.
-- `catalogo`: consulta de categorías y productos.
-- `pedidos`: creación de pedidos, cálculo del total, descuento de stock y consulta de pedidos propios.
+- `catalogo`: consulta pública de categorías y productos.
+- `productos`: administración de productos (crear, modificar, desactivar y reactivar).
+- `pedidos`: creación de pedidos, cálculo del total, descuento de stock, historial y comprobante del cliente, y consulta y cambio de estado para administración y ventas.
 - `OpenApiConfig.java`: configuración de OpenAPI y autenticación Bearer en Swagger.
 - `src/main/resources/db/migration`: migraciones de Flyway.
 
