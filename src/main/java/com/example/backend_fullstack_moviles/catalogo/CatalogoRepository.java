@@ -17,7 +17,7 @@ class CatalogoRepository {
                        p.marca, p.modelo, p.precio, p.stock, p.descripcion, p.imagen
                 FROM producto p
                 JOIN categoria c ON c.id = p.categoria_id
-                WHERE p.activo = TRUE
+                WHERE p.activo = TRUE AND c.activo = TRUE
                 """;
 
         if (categoria == null || categoria.isBlank()) {
@@ -55,6 +55,7 @@ class CatalogoRepository {
         String sql = """
             SELECT id, nombre, slug, descripcion, imagen
             FROM categoria
+            WHERE activo = TRUE
             ORDER BY nombre
             """;
 
