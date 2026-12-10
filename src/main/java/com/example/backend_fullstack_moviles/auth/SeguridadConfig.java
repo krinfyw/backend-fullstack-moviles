@@ -56,6 +56,7 @@ class SeguridadConfig {
         var misPedidos = rutas.matcher(HttpMethod.GET, "/api/v1/pedidos/mis");
         var detallePedido = rutas.matcher(HttpMethod.GET, "/api/v1/pedidos/{id}");
         var gestionPedidos = rutas.matcher("/api/v1/admin/pedidos/**");
+        var gestionProductos = rutas.matcher("/api/v1/gestion/**");
         var crearCategoria = rutas.matcher(HttpMethod.POST, "/api/v1/admin/categorias");
         var editarCategoria = rutas.matcher(HttpMethod.PUT, "/api/v1/admin/categorias/{id}");
         var desactivarCategoria = rutas.matcher(HttpMethod.DELETE, "/api/v1/admin/categorias/{id}");
@@ -71,7 +72,8 @@ class SeguridadConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(csrf -> csrf.ignoringRequestMatchers(registro, login, crear, modificar, activar, desactivar,
-                                                        crearCategoria, editarCategoria, desactivarCategoria, activarCategoria))
+                                                        crearCategoria, editarCategoria, desactivarCategoria, activarCategoria,
+                                                        gestionPedidos, gestionProductos))
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(registro, login).permitAll()
@@ -83,7 +85,7 @@ class SeguridadConfig {
                         .requestMatchers(sesion).authenticated()
                         .requestMatchers(listar, obtener, crear, modificar, activar, desactivar).hasRole("ADMIN")
                         .requestMatchers(crearPedido).hasRole("CLIENTE")
-                        .requestMatchers(gestionPedidos).hasAnyRole("ADMIN", "VENDEDOR")
+                        .requestMatchers(gestionPedidos, gestionProductos).hasAnyRole("ADMIN", "VENDEDOR")
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers(misPedidos, detallePedido).hasRole("CLIENTE")
                         .anyRequest().denyAll())

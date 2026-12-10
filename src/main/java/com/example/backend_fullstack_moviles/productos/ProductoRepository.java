@@ -46,6 +46,10 @@ class ProductoRepository {
             UPDATE producto SET activo = ? WHERE id = ?""",activo, id);
     }
 
+    int cambiarStock(long id, int stock){
+        return jdbc.update("UPDATE producto SET stock = ? WHERE id = ?", stock, id);
+    }
+
     List<ProductoAdmin> listarTodos(){
         return jdbc.query("""
             SELECT id, codigo, categoria_id, nombre, marca, modelo, precio, stock, descripcion, imagen, activo FROM producto ORDER BY id""", (rs, fila) -> new ProductoAdmin(
