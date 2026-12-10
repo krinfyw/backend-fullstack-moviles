@@ -187,15 +187,18 @@ Una categoría desactivada desaparece del catálogo público junto con sus produ
   {
     "id": 12,
     "fecha": "2026-12-07T18:30:00",
-    "estado": "preparacion",
+    "estado": "despachado",
     "entrega": "despacho",
     "total": 319980,
-    "cantidadItems": 2
+    "cantidadItems": 2,
+    "codigoSeguimiento": "CHX-123456"
   }
 ]
 ```
 
-`GET /pedidos/{id}` devuelve el comprobante completo: datos de contacto, entrega, estado, total e ítems con el precio unitario al momento de la compra.
+`codigoSeguimiento` es `null` mientras el pedido no se despacha y en los pedidos de retiro.
+
+`GET /pedidos/{id}` devuelve el comprobante completo: datos de contacto, entrega, estado, total, seguimiento (`codigoSeguimiento`, `fechaDespacho` y `fechaEntrega`) e ítems con el precio unitario al momento de la compra.
 
 ### Estado de los pedidos
 
@@ -203,9 +206,13 @@ Cuerpo de `PUT /admin/pedidos/{id}/estado`:
 
 ```json
 {
-  "estado": "despachado"
+  "estado": "despachado",
+  "codigoSeguimiento": "CHX-123456"
 }
 ```
+
+`codigoSeguimiento` es obligatorio al pasar a `despachado` (hasta 40 letras, números o guiones; se guarda en mayúsculas) y se ignora en los demás estados.
+El servidor registra la fecha de despacho y la de entrega.
 
 El estado acepta `preparacion`, `despachado` o `entregado`, en mayúsculas o minúsculas, y solo puede avanzar:
 
@@ -215,7 +222,7 @@ El estado acepta `preparacion`, `despachado` o `entregado`, en mayúsculas o min
 | `RETIRO` | `preparacion` → `entregado` |
 
 Una transición no permitida, como retroceder o despachar un pedido de retiro, responde `409`.
-Un estado desconocido responde `400`.
+Un estado desconocido, o despachar sin código de seguimiento, responde `400`.
 
 ### Códigos de respuesta
 
@@ -322,6 +329,7 @@ Las migraciones están en `src/main/resources/db/migration`.
 | V2 | Agrega cuentas de prueba para la aplicación móvil. |
 | V3 | Carga el catálogo inicial. |
 | V4 | Agrega el estado `activo` a las categorías. |
+| V5 | Agrega el código de seguimiento y las fechas de despacho y entrega a los pedidos. |
 
 Los cambios posteriores al esquema deben incorporarse mediante nuevas migraciones, conservando las que ya fueron aplicadas.
 
@@ -381,6 +389,9 @@ erDiagram
         varchar direccion
         varchar comuna
         enum estado
+        varchar codigo_seguimiento
+        datetime fecha_despacho
+        datetime fecha_entrega
         int total
     }
 

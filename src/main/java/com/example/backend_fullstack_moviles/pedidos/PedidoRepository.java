@@ -3,6 +3,7 @@ package com.example.backend_fullstack_moviles.pedidos;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -77,7 +78,7 @@ class PedidoRepository {
 
         List<PedidoResumen> listarDeUsuario(long usuarioId) {
                 String sql = """
-                        SELECT p.id, p.fecha, p.estado, p.entrega, p.total,
+                        SELECT p.id, p.fecha, p.estado, p.entrega, p.total, p.codigo_seguimiento,
                                 COALESCE(SUM(dp.cantidad), 0) AS cantidad_items
                         FROM pedido p
                         LEFT JOIN detalle_pedido dp ON dp.pedido_id = p.id
@@ -92,7 +93,8 @@ class PedidoRepository {
                         rs.getString("estado").toLowerCase(Locale.ROOT),
                         rs.getString("entrega").toLowerCase(Locale.ROOT),
                         rs.getLong("total"),
-                        rs.getInt("cantidad_items")
+                        rs.getInt("cantidad_items"),
+                        rs.getString("codigo_seguimiento")
                 ), usuarioId);
         }
 
@@ -124,7 +126,8 @@ class PedidoRepository {
     private static final String SELECT_PEDIDO = """
             SELECT p.id, p.fecha, p.estado, p.entrega, p.total,
                    p.nombre_contacto, p.apellidos_contacto, p.correo_contacto,
-                   p.direccion, p.comuna
+                   p.direccion, p.comuna,
+                   p.codigo_seguimiento, p.fecha_despacho, p.fecha_entrega
             FROM pedido p
             """;
 
@@ -150,6 +153,9 @@ class PedidoRepository {
                 rs.getString("comuna"),
                 rs.getString("estado").toLowerCase(Locale.ROOT),
                 rs.getLong("total"),
+                rs.getString("codigo_seguimiento"),
+                fecha(rs, "fecha_despacho"),
+                fecha(rs, "fecha_entrega"),
                 listarItems(rs.getLong("id"))
         );
     }
@@ -157,7 +163,7 @@ class PedidoRepository {
     List<PedidoAdminResumen> listarTodos() {
         String sql = """
                 SELECT p.id, p.fecha, p.nombre_contacto, p.apellidos_contacto,
-                       p.correo_contacto, p.estado, p.entrega, p.total,
+                       p.correo_contacto, p.estado, p.entrega, p.total, p.codigo_seguimiento,
                        COALESCE(SUM(dp.cantidad), 0) AS cantidad_items
                 FROM pedido p
                 LEFT JOIN detalle_pedido dp ON dp.pedido_id = p.id
@@ -173,7 +179,8 @@ class PedidoRepository {
                 rs.getString("estado").toLowerCase(Locale.ROOT),
                 rs.getString("entrega").toLowerCase(Locale.ROOT),
                 rs.getLong("total"),
-                rs.getInt("cantidad_items")
+                rs.getInt("cantidad_items"),
+                rs.getString("codigo_seguimiento")
         ));
     }
 
@@ -188,8 +195,25 @@ class PedidoRepository {
         ), pedidoId).stream().findFirst();
     }
 
-    void cambiarEstado(long pedidoId, String estado) {
-        jdbc.update("UPDATE pedido SET estado = ? WHERE id = ?", estado, pedidoId);
+    void marcarDespachado(long pedidoId, String codigoSeguimiento) {
+        jdbc.update("""
+                UPDATE pedido
+                SET estado = 'DESPACHADO', codigo_seguimiento = ?, fecha_despacho = NOW()
+                WHERE id = ?
+                """, codigoSeguimiento, pedidoId);
+    }
+
+    void marcarEntregado(long pedidoId) {
+        jdbc.update("""
+                UPDATE pedido
+                SET estado = 'ENTREGADO', fecha_entrega = NOW()
+                WHERE id = ?
+                """, pedidoId);
+    }
+
+    private static LocalDateTime fecha(ResultSet rs, String columna) throws SQLException {
+        var valor = rs.getTimestamp(columna);
+        return valor == null ? null : valor.toLocalDateTime();
     }
 
     record EstadoPedido(String estado, String entrega) {}
