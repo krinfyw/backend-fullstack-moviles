@@ -56,6 +56,10 @@ class SeguridadConfig {
         var misPedidos = rutas.matcher(HttpMethod.GET, "/api/v1/pedidos/mis");
         var detallePedido = rutas.matcher(HttpMethod.GET, "/api/v1/pedidos/{id}");
         var gestionPedidos = rutas.matcher("/api/v1/admin/pedidos/**");
+        var crearCategoria = rutas.matcher(HttpMethod.POST, "/api/v1/admin/categorias");
+        var editarCategoria = rutas.matcher(HttpMethod.PUT, "/api/v1/admin/categorias/{id}");
+        var desactivarCategoria = rutas.matcher(HttpMethod.DELETE, "/api/v1/admin/categorias/{id}");
+        var activarCategoria = rutas.matcher(HttpMethod.PUT, "/api/v1/admin/categorias/{id}/activar");
         
         var roles = new JwtGrantedAuthoritiesConverter();
         roles.setAuthoritiesClaimName("rol");
@@ -66,7 +70,8 @@ class SeguridadConfig {
         return http
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .csrf(csrf -> csrf.ignoringRequestMatchers(registro, login, crear, modificar, activar, desactivar))
+                .csrf(csrf -> csrf.ignoringRequestMatchers(registro, login, crear, modificar, activar, desactivar,
+                                                        crearCategoria, editarCategoria, desactivarCategoria, activarCategoria))
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(registro, login).permitAll()
