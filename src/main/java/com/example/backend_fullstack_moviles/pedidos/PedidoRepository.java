@@ -22,8 +22,9 @@ class PedidoRepository {
         String sql = """
                 SELECT p.id, p.precio, p.stock
                 FROM producto p
-                WHERE p.id = ? AND p.activo = TRUE
-                FOR UPDATE
+                JOIN categoria c ON c.id = p.categoria_id
+                WHERE p.id = ? AND p.activo = TRUE AND c.activo = TRUE
+                FOR UPDATE OF p
                 """;
         return jdbc.query(sql, (rs, fila) -> new ProductoVenta(
                 rs.getLong("id"),
@@ -66,9 +67,10 @@ class PedidoRepository {
 
     boolean descontarStock(long productoId, int cantidad) {
         int filas = jdbc.update("""
-                UPDATE producto
-                SET stock = stock - ?
-                WHERE id = ? AND activo = TRUE AND stock >= ?
+                UPDATE producto p
+                JOIN categoria c ON c.id = p.categoria_id
+                SET p.stock = p.stock - ?
+                WHERE p.id = ? AND p.activo = TRUE AND c.activo = TRUE AND p.stock >= ?
                 """, cantidad, productoId, cantidad);
         return filas == 1;
     }

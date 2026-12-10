@@ -63,8 +63,13 @@ Todas las rutas de esta tabla tienen el prefijo `/api/v1`.
 | PUT | `/usuarios/{id}` | ADMIN | Modifica nombre y correo. |
 | PUT | `/usuarios/{id}/activar` | ADMIN | Reactiva una cuenta. |
 | DELETE | `/usuarios/{id}` | ADMIN | Desactiva una cuenta. |
-| GET | `/catalogo/categorias` | Público | Lista las categorías. |
-| GET | `/catalogo/productos` | Público | Lista productos del catálogo. |
+| GET | `/catalogo/categorias` | Público | Lista las categorías activas. |
+| GET | `/catalogo/productos` | Público | Lista los productos activos de categorías activas. |
+| GET | `/admin/categorias` | ADMIN | Lista todas las categorías, incluidas las desactivadas. |
+| POST | `/admin/categorias` | ADMIN | Crea una categoría. |
+| PUT | `/admin/categorias/{id}` | ADMIN | Modifica una categoría. |
+| DELETE | `/admin/categorias/{id}` | ADMIN | Desactiva una categoría (la oculta junto con sus productos). |
+| PUT | `/admin/categorias/{id}/activar` | ADMIN | Reactiva una categoría. |
 | GET | `/admin/productos` | ADMIN | Lista todos los productos, incluidos los desactivados. |
 | POST | `/admin/productos` | ADMIN | Crea un producto. |
 | PUT | `/admin/productos/{id}` | ADMIN | Modifica un producto. |
@@ -156,6 +161,23 @@ Cuerpo de `POST /admin/productos` y `PUT /admin/productos/{id}`:
 `codigo`, `categoriaId`, `nombre`, `marca` y `precio` son obligatorios; `precio` debe ser mayor que 0 y `stock` no puede ser negativo.
 Un código repetido responde `409` y una categoría inexistente responde `400`.
 
+### Categorías
+
+Cuerpo de `POST /admin/categorias` y `PUT /admin/categorias/{id}`:
+
+```json
+{
+  "nombre": "Guitarras Acústicas",
+  "descripcion": "Folk, Dreadnought, Clásica, Electroacústica, Niños",
+  "imagen": "/img/guitarraAcustica.jpg"
+}
+```
+
+`nombre` es obligatorio. El servidor genera el `slug` a partir del nombre, sin tildes (`guitarras-acusticas`); al renombrar una categoría su slug cambia.
+Un nombre repetido responde `409`.
+
+Una categoría desactivada desaparece del catálogo público junto con sus productos, y esos productos no se pueden comprar.
+
 ### Historial y comprobante
 
 `GET /pedidos/mis` devuelve un resumen por pedido, del más reciente al más antiguo:
@@ -206,7 +228,7 @@ Un estado desconocido responde `400`.
 | 401 | Credenciales, token o sesión inválidos. |
 | 403 | Acceso denegado para el rol de la cuenta. |
 | 404 | Recurso no encontrado. |
-| 409 | Conflicto, como correo o código duplicado, stock insuficiente o cambio de estado no permitido. |
+| 409 | Conflicto, como correo, código o nombre de categoría duplicado, stock insuficiente o cambio de estado no permitido. |
 
 ## Configuración local del backend
 
@@ -299,6 +321,7 @@ Las migraciones están en `src/main/resources/db/migration`.
 | V1 | Crea el esquema inicial. |
 | V2 | Agrega cuentas de prueba para la aplicación móvil. |
 | V3 | Carga el catálogo inicial. |
+| V4 | Agrega el estado `activo` a las categorías. |
 
 Los cambios posteriores al esquema deben incorporarse mediante nuevas migraciones, conservando las que ya fueron aplicadas.
 
@@ -335,6 +358,7 @@ erDiagram
         bigint id PK
         varchar nombre UK
         varchar slug UK
+        boolean activo
     }
 
     producto {
@@ -417,7 +441,8 @@ Al recargar una ruta protegida, el frontend consulta `GET /api/v1/auth/sesion` p
 
 - `auth`: registro, login, JWT, seguridad, CORS y revalidación de sesión.
 - `usuarios`: consulta, creación, modificación, activación y desactivación de usuarios.
-- `catalogo`: consulta pública de categorías y productos.
+- `catalogo`: consulta pública de categorías y productos activos.
+- `categorias`: administración de categorías (crear, modificar, desactivar y reactivar).
 - `productos`: administración de productos (crear, modificar, desactivar y reactivar).
 - `pedidos`: creación de pedidos, cálculo del total, descuento de stock, historial y comprobante del cliente, y consulta y cambio de estado para administración y ventas.
 - `OpenApiConfig.java`: configuración de OpenAPI y autenticación Bearer en Swagger.
