@@ -48,6 +48,10 @@ public class ProductoService {
         if(repository.cambiarActivo(id, true) == 0) throw noEncontrado();
     }
 
+    void cambiarStock(long id, int stock){
+        if(repository.cambiarStock(id, stock) == 0) throw noEncontrado();
+    }
+
 
     private ResponseStatusException errores(DataIntegrityViolationException e){
         if (e instanceof DuplicateKeyException){

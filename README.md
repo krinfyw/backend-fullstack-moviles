@@ -81,6 +81,8 @@ Todas las rutas de esta tabla tienen el prefijo `/api/v1`.
 | GET | `/admin/pedidos` | ADMIN, VENDEDOR | Lista todos los pedidos. |
 | GET | `/admin/pedidos/{id}` | ADMIN, VENDEDOR | Devuelve el detalle de cualquier pedido. |
 | PUT | `/admin/pedidos/{id}/estado` | ADMIN, VENDEDOR | Cambia el estado de un pedido. |
+| GET | `/gestion/productos` | ADMIN, VENDEDOR | Lista todos los productos con su stock. |
+| PUT | `/gestion/productos/{id}/stock` | ADMIN, VENDEDOR | Actualiza el stock de un producto. |
 
 El pedido se asocia al usuario identificado por el JWT.
 El servidor obtiene los precios desde la base de datos y calcula el total.
@@ -160,6 +162,20 @@ Cuerpo de `POST /admin/productos` y `PUT /admin/productos/{id}`:
 
 `codigo`, `categoriaId`, `nombre`, `marca` y `precio` son obligatorios; `precio` debe ser mayor que 0 y `stock` no puede ser negativo.
 Un código repetido responde `409` y una categoría inexistente responde `400`.
+
+### Stock (vendedor)
+
+El VENDEDOR no administra el catálogo, pero puede corregir el stock.
+Cuerpo de `PUT /gestion/productos/{id}/stock`:
+
+```json
+{
+  "stock": 12
+}
+```
+
+`stock` es obligatorio y va de `0` a `100000`; fuera de ese rango responde `400`.
+Un producto inexistente responde `404`. Solo cambia el stock: precio, datos y estado del producto siguen siendo del ADMIN.
 
 ### Categorías
 
@@ -454,7 +470,7 @@ Al recargar una ruta protegida, el frontend consulta `GET /api/v1/auth/sesion` p
 - `usuarios`: consulta, creación, modificación, activación y desactivación de usuarios.
 - `catalogo`: consulta pública de categorías y productos activos.
 - `categorias`: administración de categorías (crear, modificar, desactivar y reactivar).
-- `productos`: administración de productos (crear, modificar, desactivar y reactivar).
+- `productos`: administración de productos (crear, modificar, desactivar y reactivar) y actualización de stock para el vendedor.
 - `pedidos`: creación de pedidos, cálculo del total, descuento de stock, historial y comprobante del cliente, y consulta y cambio de estado para administración y ventas.
 - `OpenApiConfig.java`: configuración de OpenAPI y autenticación Bearer en Swagger.
 - `src/main/resources/db/migration`: migraciones de Flyway.
