@@ -44,12 +44,12 @@ class PedidoAdminController {
     @Operation(
             summary = "Cambia el estado de un pedido",
             description = "El estado solo avanza. Despacho: preparacion -> despachado -> entregado. "
-                    + "Retiro: preparacion -> entregado.")
+                    + "Retiro: preparacion -> entregado. Al pasar a despachado se exige codigoSeguimiento.")
     @ApiResponse(responseCode = "204", description = "Estado actualizado")
-    @ApiResponse(responseCode = "400", description = "Estado inválido")
+    @ApiResponse(responseCode = "400", description = "Estado inválido o falta el código de seguimiento al despachar")
     @ApiResponse(responseCode = "404", description = "El pedido no existe")
     @ApiResponse(responseCode = "409", description = "Transición no permitida")
     void cambiarEstado(@PathVariable long id, @Valid @RequestBody CambiarEstadoRequest datos) {
-        service.cambiarEstado(id, datos.estado());
+        service.cambiarEstado(id, datos.estado(), datos.codigoSeguimiento());
     }
 }

@@ -10,5 +10,6 @@ public record PedidoAdminResumen(
     String estado,
     String entrega,
     long total,
-    int cantidadItems
+    int cantidadItems,
+    String codigoSeguimiento
 ){}

@@ -14,6 +14,9 @@ public record PedidoRespuesta(
         String comuna,
         String estado,
         long total,
+        String codigoSeguimiento,
+        LocalDateTime fechaDespacho,
+        LocalDateTime fechaEntrega,
         List<Item> items
 ) {
     public record Item(

@@ -113,8 +113,14 @@ class PedidoService {
      * RETIRO:   PREPARACION -> ENTREGADO (no se despacha)
      */
     @Transactional
-    void cambiarEstado(long pedidoId, String estado) {
+    void cambiarEstado(long pedidoId, String estado, String codigoSeguimiento) {
         String nuevo = estado.toUpperCase(java.util.Locale.ROOT);
+        String codigo = codigoSeguimiento == null ? "" : codigoSeguimiento.trim();
+
+        if ("DESPACHADO".equals(nuevo) && codigo.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Indica el código de seguimiento del despacho.");
+        }
         var actual = repository.bloquearEstado(pedidoId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Pedido no encontrado."));
@@ -126,7 +132,11 @@ class PedidoService {
                             + " a " + nuevo + " (entrega " + actual.entrega() + ")."
             );
         }
-        repository.cambiarEstado(pedidoId, nuevo);
+        switch (nuevo) {
+            case "DESPACHADO" -> repository.marcarDespachado(pedidoId, codigo.toUpperCase(java.util.Locale.ROOT));
+            case "ENTREGADO" -> repository.marcarEntregado(pedidoId);
+            default -> throw new IllegalStateException("Estado no esperado: " + nuevo);
+        }
     }
 
     private static boolean transicionValida(String actual, String nuevo, String entrega) {
