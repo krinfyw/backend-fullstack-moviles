@@ -65,6 +65,15 @@ class UsuarioService {
         }
     }
 
+    void cambiarRol(long id, String rol, long adminId) {
+        if (id == adminId) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "No puedes cambiar tu propio rol.");
+        }
+        if (repository.cambiarRol(id, rol) == 0) {
+            throw noEncontrado();
+        }
+    }
+
     private static ResponseStatusException noEncontrado() {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado.");
     }

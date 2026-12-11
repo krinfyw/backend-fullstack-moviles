@@ -1,6 +1,7 @@
 package com.example.backend_fullstack_moviles.usuarios;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -9,6 +10,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
@@ -61,6 +63,20 @@ class UsuarioController {
     @Operation(summary = "Desactiva un usuario")
     void desactivar(@PathVariable long id) {
         service.desactivar(id);
+    }
+
+    @PutMapping("/{id}/rol")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Cambia el rol de un usuario", description = "El administrador no puede cambiar su propio rol.")
+    @ApiResponse(responseCode = "204", description = "Rol actualizado")
+    @ApiResponse(responseCode = "400", description = "Rol inválido")
+    @ApiResponse(responseCode = "404", description = "El usuario no existe")
+    @ApiResponse(responseCode = "409", description = "El administrador intentó cambiar su propio rol")
+    void cambiarRol(@PathVariable long id, Authentication admin, @Valid @RequestBody CambioRol datos) {
+        service.cambiarRol(id, datos.rol(), Long.parseLong(admin.getName()));
+    }
+
+    record CambioRol(@NotBlank @Pattern(regexp = "CLIENTE|VENDEDOR|ADMIN") String rol) {
     }
 
     record Alta(
