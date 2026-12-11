@@ -44,6 +44,7 @@ class SeguridadConfig {
         var registro = rutas.matcher(HttpMethod.POST, "/api/v1/auth/register");
         var login = rutas.matcher(HttpMethod.POST, "/api/v1/auth/login");
         var sesion = rutas.matcher(HttpMethod.GET, "/api/v1/auth/sesion");
+        var perfil = rutas.matcher("/api/v1/perfil");
         var listar =rutas.matcher(HttpMethod.GET, "/api/v1/usuarios");
         var obtener = rutas.matcher(HttpMethod.GET, "/api/v1/usuarios/{id}");
         var crear = rutas.matcher(HttpMethod.POST, "/api/v1/usuarios");
@@ -73,7 +74,7 @@ class SeguridadConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(csrf -> csrf.ignoringRequestMatchers(registro, login, crear, modificar, activar, desactivar,
                                                         crearCategoria, editarCategoria, desactivarCategoria, activarCategoria,
-                                                        gestionPedidos, gestionProductos))
+                                                        gestionPedidos, gestionProductos, perfil))
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(registro, login).permitAll()
@@ -83,6 +84,7 @@ class SeguridadConfig {
                                 rutas.matcher("/swagger-ui/**"),
                                 rutas.matcher("/v3/api-docs/**")).permitAll()
                         .requestMatchers(sesion).authenticated()
+                        .requestMatchers(perfil).authenticated()
                         .requestMatchers(listar, obtener, crear, modificar, activar, desactivar).hasRole("ADMIN")
                         .requestMatchers(crearPedido).hasRole("CLIENTE")
                         .requestMatchers(gestionPedidos, gestionProductos).hasAnyRole("ADMIN", "VENDEDOR")
