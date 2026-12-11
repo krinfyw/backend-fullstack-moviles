@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -27,9 +28,9 @@ class PedidoAdminController {
     }
 
     @GetMapping
-    @Operation(summary = "Lista todos los pedidos", description = "Resumen de cada pedido, del más reciente al más antiguo.")
-    List<PedidoAdminResumen> listar() {
-        return service.listarTodos();
+    @Operation(summary = "Lista los pedidos", description = "Resumen de cada pedido, del más reciente al más antiguo. Con usuarioId muestra solo los pedidos de ese cliente.")
+    List<PedidoAdminResumen> listar(@RequestParam(required = false) Long usuarioId) {
+        return service.listarTodos(usuarioId);
     }
 
     @GetMapping("/{id}")

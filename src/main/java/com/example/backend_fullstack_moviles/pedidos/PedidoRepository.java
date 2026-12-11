@@ -160,13 +160,14 @@ class PedidoRepository {
         );
     }
 
-    List<PedidoAdminResumen> listarTodos() {
+    List<PedidoAdminResumen> listarTodos(Long usuarioId) {
         String sql = """
                 SELECT p.id, p.fecha, p.nombre_contacto, p.apellidos_contacto,
                        p.correo_contacto, p.estado, p.entrega, p.total, p.codigo_seguimiento,
                        COALESCE(SUM(dp.cantidad), 0) AS cantidad_items
                 FROM pedido p
                 LEFT JOIN detalle_pedido dp ON dp.pedido_id = p.id
+                WHERE ? IS NULL OR p.usuario_id = ?
                 GROUP BY p.id
                 ORDER BY p.fecha DESC
                 """;
@@ -181,7 +182,7 @@ class PedidoRepository {
                 rs.getLong("total"),
                 rs.getInt("cantidad_items"),
                 rs.getString("codigo_seguimiento")
-        ));
+        ), usuarioId, usuarioId);
     }
 
     // Lee estado y entrega bloqueando la fila hasta que termine la transacción,

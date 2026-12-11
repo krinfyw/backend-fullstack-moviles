@@ -97,8 +97,8 @@ class PedidoService {
 
     // ---------- Administración (solo ADMIN) ----------
 
-    java.util.List<PedidoAdminResumen> listarTodos() {
-        return repository.listarTodos();
+    java.util.List<PedidoAdminResumen> listarTodos(Long usuarioId) {
+        return repository.listarTodos(usuarioId);
     }
 
     PedidoRespuesta detalleAdmin(long pedidoId) {
