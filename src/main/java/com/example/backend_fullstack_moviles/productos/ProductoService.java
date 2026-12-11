@@ -21,6 +21,7 @@ public class ProductoService {
     }
 
     long crear(ProductoRequest p){
+        validarOferta(p);
         try{
             return repository.crear(p);
         } catch (DataIntegrityViolationException e){
@@ -29,6 +30,7 @@ public class ProductoService {
     }
 
     void editar(long id, ProductoRequest p){
+        validarOferta(p);
         int filas;
         try{
             filas = repository.editar(id, p);
@@ -52,6 +54,12 @@ public class ProductoService {
         if(repository.cambiarStock(id, stock) == 0) throw noEncontrado();
     }
 
+
+    private void validarOferta(ProductoRequest p){
+        if (p.precioAnterior() != null && p.precioAnterior() <= p.precio()){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El precio anterior debe ser mayor que el precio actual.");
+        }
+    }
 
     private ResponseStatusException errores(DataIntegrityViolationException e){
         if (e instanceof DuplicateKeyException){

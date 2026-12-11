@@ -14,5 +14,6 @@ record ProductoRequest(
     @Positive int precio,
     @PositiveOrZero int stock,
     String descripcion,
-    @Size(max = 255) String imagen
+    @Size(max = 255) String imagen,
+    @Positive Integer precioAnterior
 ){}

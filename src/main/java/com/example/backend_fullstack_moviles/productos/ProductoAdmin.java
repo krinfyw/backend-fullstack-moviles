@@ -11,5 +11,6 @@ record ProductoAdmin(
     int stock,
     String descripcion,
     String imagen,
-    boolean activo
+    boolean activo,
+    Integer precioAnterior
 ){}

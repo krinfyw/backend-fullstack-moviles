@@ -10,5 +10,6 @@ public record ProductoCatalogo(
         int precio,
         int stock,
         String descripcion,
-        String imagen
+        String imagen,
+        Integer precioAnterior
 ) {}
