@@ -51,6 +51,23 @@ class ProductoRepository {
         return jdbc.update("UPDATE producto SET stock = ? WHERE id = ?", stock, id);
     }
 
+    List<ProductoCritico> criticos(int umbral) {
+        return jdbc.query("""
+            SELECT p.id, p.codigo, p.nombre,
+                   c.nombre AS categoria, p.stock
+            FROM producto p
+            JOIN categoria c ON c.id = p.categoria_id
+            WHERE p.activo = TRUE AND p.stock <= ?
+            ORDER BY p.stock, p.nombre
+            """, (rs, fila) -> new ProductoCritico(
+            rs.getLong("id"),
+            rs.getString("codigo"),
+            rs.getString("nombre"),
+            rs.getString("categoria"),
+            rs.getInt("stock")
+        ), umbral);
+    }
+
     List<ProductoAdmin> listarTodos(){
         return jdbc.query("""
             SELECT id, codigo, categoria_id, nombre, marca, modelo, precio, stock, descripcion, imagen, activo, precio_anterior FROM producto ORDER BY id""", (rs, fila) -> new ProductoAdmin(

@@ -1,6 +1,7 @@
 package com.example.backend_fullstack_moviles.categorias;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -29,6 +30,9 @@ class CategoriaController {
 
     @GetMapping
     @Operation(summary = "Lista todas las categorías para administración")
+    @ApiResponse(responseCode = "200", description = "Lista de categorías, activas e inactivas")
+    @ApiResponse(responseCode = "401", description = "Sin token o token vencido")
+    @ApiResponse(responseCode = "403", description = "La cuenta no es ADMIN")
     List<CategoriaAdmin> listar() {
         return service.listarTodas();
     }
@@ -36,6 +40,11 @@ class CategoriaController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Crea una categoría")
+    @ApiResponse(responseCode = "201", description = "Categoría creada")
+    @ApiResponse(responseCode = "400", description = "Datos inválidos")
+    @ApiResponse(responseCode = "401", description = "Sin token o token vencido")
+    @ApiResponse(responseCode = "403", description = "La cuenta no es ADMIN")
+    @ApiResponse(responseCode = "409", description = "Ya existe una categoría con ese nombre")
     CategoriaCreada crear(@Valid @RequestBody CategoriaRequest datos) {
         return new CategoriaCreada(service.crear(datos));
     }
@@ -43,6 +52,12 @@ class CategoriaController {
     @PutMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Edita una categoría")
+    @ApiResponse(responseCode = "204", description = "Categoría actualizada")
+    @ApiResponse(responseCode = "400", description = "Datos inválidos")
+    @ApiResponse(responseCode = "401", description = "Sin token o token vencido")
+    @ApiResponse(responseCode = "403", description = "La cuenta no es ADMIN")
+    @ApiResponse(responseCode = "404", description = "La categoría no existe")
+    @ApiResponse(responseCode = "409", description = "Ya existe una categoría con ese nombre")
     void editar(@PathVariable long id, @Valid @RequestBody CategoriaRequest datos) {
         service.editar(id, datos);
     }
@@ -50,6 +65,10 @@ class CategoriaController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Desactiva una categoría")
+    @ApiResponse(responseCode = "204", description = "Categoría desactivada")
+    @ApiResponse(responseCode = "401", description = "Sin token o token vencido")
+    @ApiResponse(responseCode = "403", description = "La cuenta no es ADMIN")
+    @ApiResponse(responseCode = "404", description = "La categoría no existe")
     void desactivar(@PathVariable long id) {
         service.desactivar(id);
     }
@@ -57,6 +76,10 @@ class CategoriaController {
     @PutMapping("/{id}/activar")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Activa una categoría")
+    @ApiResponse(responseCode = "204", description = "Categoría activada")
+    @ApiResponse(responseCode = "401", description = "Sin token o token vencido")
+    @ApiResponse(responseCode = "403", description = "La cuenta no es ADMIN")
+    @ApiResponse(responseCode = "404", description = "La categoría no existe")
     void activar(@PathVariable long id) {
         service.activar(id);
     }

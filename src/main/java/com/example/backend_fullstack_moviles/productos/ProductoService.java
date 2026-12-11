@@ -19,6 +19,10 @@ public class ProductoService {
     List<ProductoAdmin> listarTodos(){
         return repository.listarTodos();
     }
+    
+    List<ProductoCritico> criticos(int umbral) {
+        return repository.criticos(umbral);
+    }
 
     long crear(ProductoRequest p){
         validarOferta(p);
