@@ -51,6 +51,7 @@ class SeguridadConfig {
         var modificar = rutas.matcher(HttpMethod.PUT, "/api/v1/usuarios/{id}");
         var activar = rutas.matcher(HttpMethod.PUT, "/api/v1/usuarios/{id}/activar");
         var desactivar = rutas.matcher(HttpMethod.DELETE, "/api/v1/usuarios/{id}");
+        var cambiarRol = rutas.matcher(HttpMethod.PUT, "/api/v1/usuarios/{id}/rol");
         var catalogo = rutas.matcher(HttpMethod.GET, "/api/v1/catalogo/productos");
         var categorias = rutas.matcher(HttpMethod.GET, "/api/v1/catalogo/categorias");
         var crearPedido = rutas.matcher(HttpMethod.POST, "/api/v1/pedidos");
@@ -72,7 +73,7 @@ class SeguridadConfig {
         return http
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .csrf(csrf -> csrf.ignoringRequestMatchers(registro, login, crear, modificar, activar, desactivar,
+                .csrf(csrf -> csrf.ignoringRequestMatchers(registro, login, crear, modificar, activar, desactivar, cambiarRol,
                                                         crearCategoria, editarCategoria, desactivarCategoria, activarCategoria,
                                                         gestionPedidos, gestionProductos, perfil))
                 .authorizeHttpRequests(auth -> auth
@@ -85,7 +86,7 @@ class SeguridadConfig {
                                 rutas.matcher("/v3/api-docs/**")).permitAll()
                         .requestMatchers(sesion).authenticated()
                         .requestMatchers(perfil).authenticated()
-                        .requestMatchers(listar, obtener, crear, modificar, activar, desactivar).hasRole("ADMIN")
+                        .requestMatchers(listar, obtener, crear, modificar, activar, desactivar, cambiarRol).hasRole("ADMIN")
                         .requestMatchers(crearPedido).hasRole("CLIENTE")
                         .requestMatchers(gestionPedidos, gestionProductos).hasAnyRole("ADMIN", "VENDEDOR")
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")

@@ -85,6 +85,14 @@ class UsuarioRepository {
               )
             """, nombre, correo, id);
     }
+    int cambiarRol(long id, String rol) {
+        return jdbc.update("""
+                UPDATE usuario_aplicacion
+                SET rol = ?
+                WHERE usuario_id = ? AND aplicacion = 'SONIDO_VIVO'
+                """, rol, id);
+    }
+
     int desactivar(long id) {
         return jdbc.update("""
                 UPDATE usuario u
