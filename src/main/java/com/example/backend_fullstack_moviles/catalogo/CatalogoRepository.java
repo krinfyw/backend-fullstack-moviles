@@ -14,7 +14,8 @@ class CatalogoRepository {
     List<ProductoCatalogo> listar(String categoria) {
         String sql = """
                 SELECT p.id, p.codigo, c.nombre AS categoria, p.nombre,
-                       p.marca, p.modelo, p.precio, p.stock, p.descripcion, p.imagen
+                       p.marca, p.modelo, p.precio, p.stock, p.descripcion, p.imagen,
+                       p.precio_anterior
                 FROM producto p
                 JOIN categoria c ON c.id = p.categoria_id
                 WHERE p.activo = TRUE AND c.activo = TRUE
@@ -32,7 +33,8 @@ class CatalogoRepository {
                     rs.getInt("precio"),
                     rs.getInt("stock"),
                     rs.getString("descripcion"),
-                    rs.getString("imagen")
+                    rs.getString("imagen"),
+                    rs.getObject("precio_anterior", Integer.class)
             ));
         }
 
@@ -47,7 +49,8 @@ class CatalogoRepository {
                 rs.getInt("precio"),
                 rs.getInt("stock"),
                 rs.getString("descripcion"),
-                rs.getString("imagen")
+                rs.getString("imagen"),
+                rs.getObject("precio_anterior", Integer.class)
         ), categoria);
     }
 

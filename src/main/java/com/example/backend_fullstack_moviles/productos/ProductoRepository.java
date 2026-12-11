@@ -18,8 +18,8 @@ class ProductoRepository {
         var llave = new GeneratedKeyHolder();
         jdbc.update(con -> {
             var ps = con.prepareStatement("""
-                INSERT INTO producto (codigo, categoria_id, nombre, marca, modelo, precio, stock, descripcion, imagen)
-                VALUES (?,?,?,?,?,?,?,?,?)""", Statement.RETURN_GENERATED_KEYS);
+                INSERT INTO producto (codigo, categoria_id, nombre, marca, modelo, precio, stock, descripcion, imagen, precio_anterior)
+                VALUES (?,?,?,?,?,?,?,?,?,?)""", Statement.RETURN_GENERATED_KEYS);
                 ps.setString(1, p.codigo());
                 ps.setLong(2, p.categoriaId());
                 ps.setString(3, p.nombre());
@@ -29,6 +29,7 @@ class ProductoRepository {
                 ps.setInt(7, p.stock());
                 ps.setString(8, p.descripcion());
                 ps.setString(9, p.imagen());
+                ps.setObject(10, p.precioAnterior());
                 return ps;
         }, llave);
         return llave.getKey().longValue();
@@ -37,8 +38,8 @@ class ProductoRepository {
     int editar(long id, ProductoRequest p){
         return jdbc.update("""
             UPDATE producto SET codigo = ?, categoria_id = ?, nombre = ?, marca = ?, modelo = ?,
-            precio = ?, stock = ?, descripcion = ?, imagen = ?
-            WHERE id = ?""",p.codigo(), p.categoriaId(), p.nombre(), p.marca(), p.modelo(), p.precio(), p.stock(), p.descripcion(), p.imagen(), id);
+            precio = ?, stock = ?, descripcion = ?, imagen = ?, precio_anterior = ?
+            WHERE id = ?""",p.codigo(), p.categoriaId(), p.nombre(), p.marca(), p.modelo(), p.precio(), p.stock(), p.descripcion(), p.imagen(), p.precioAnterior(), id);
     }
 
     int cambiarActivo(long id, boolean activo){
@@ -52,7 +53,7 @@ class ProductoRepository {
 
     List<ProductoAdmin> listarTodos(){
         return jdbc.query("""
-            SELECT id, codigo, categoria_id, nombre, marca, modelo, precio, stock, descripcion, imagen, activo FROM producto ORDER BY id""", (rs, fila) -> new ProductoAdmin(
+            SELECT id, codigo, categoria_id, nombre, marca, modelo, precio, stock, descripcion, imagen, activo, precio_anterior FROM producto ORDER BY id""", (rs, fila) -> new ProductoAdmin(
                 rs.getLong("id"),
                 rs.getString("codigo"),
                 rs.getLong("categoria_id"),
@@ -63,7 +64,8 @@ class ProductoRepository {
                 rs.getInt("stock"),
                 rs.getString("descripcion"),
                 rs.getString("imagen"),
-                rs.getBoolean("activo")
+                rs.getBoolean("activo"),
+                rs.getObject("precio_anterior", Integer.class)
             ));
     }
 }
