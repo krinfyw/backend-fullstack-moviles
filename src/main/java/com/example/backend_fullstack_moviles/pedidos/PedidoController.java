@@ -60,6 +60,9 @@ class PedidoController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Detalle de un pedido propio (comprobante)")
+    @ApiResponse(responseCode = "200", description = "Comprobante del pedido")
+    @ApiResponse(responseCode = "401", description = "Token ausente, inválido o vencido")
+    @ApiResponse(responseCode = "403", description = "La cuenta no tiene rol CLIENTE")
     @ApiResponse(responseCode = "404", description = "El pedido no existe o no es del usuario")
     PedidoRespuesta detalle(@Parameter(hidden = true) Authentication usuario,
             @PathVariable long id) {
