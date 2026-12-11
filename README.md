@@ -8,7 +8,7 @@ Repositorio del frontend: [audio-vivo-react](https://github.com/martin-perezr/au
 
 ## Integrantes
 
-- Santiago Aburto
+- Santiago Matheo
 - Vicente Aninao
 - Martín Pérez
 
