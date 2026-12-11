@@ -9,6 +9,8 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.validation.constraints.Min;
 
 @RestController
 @RequestMapping("/api/v1/admin/productos")
@@ -28,6 +30,17 @@ class ProductoController {
     @Operation (summary = "Lista TODOS los productos")
     List<ProductoAdmin> listarProductos() {
         return service.listarTodos();
+    }
+
+    @GetMapping("/criticos")
+    @Operation(summary = "Productos activos con stock crítico",
+        description = "Stock menor o igual al umbral; usa 3 por defecto.")
+    @ApiResponse(responseCode = "200", description = "Lista de productos críticos")
+    @ApiResponse(responseCode = "400", description = "Umbral negativo")
+    @ApiResponse(responseCode = "401", description = "Sin token o token vencido")
+    @ApiResponse(responseCode = "403", description = "La cuenta no es ADMIN")
+    List<ProductoCritico> criticos(@RequestParam(defaultValue = "3") @Min(0) int umbral) {
+        return service.criticos(umbral);
     }
 
     @PostMapping
