@@ -1,5 +1,6 @@
 package com.example.backend_fullstack_moviles.usuarios;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,7 +29,7 @@ class PerfilController {
     @Operation(summary = "Consulta los datos propios")
     @ApiResponse(responseCode = "200", description = "Datos de la cuenta")
     @ApiResponse(responseCode = "401", description = "Sin token o token vencido")
-    UsuarioResumen ver(Authentication usuario) {
+    UsuarioResumen ver(@Parameter(hidden = true) Authentication usuario) {
         return service.obtener(Long.parseLong(usuario.getName()));
     }
     @PutMapping
@@ -38,7 +39,7 @@ class PerfilController {
     @ApiResponse(responseCode = "400", description = "Nombre o correo inválidos")
     @ApiResponse(responseCode = "401", description = "Sin token o token vencido")
     @ApiResponse(responseCode = "409", description = "El correo ya está registrado")
-    void modificar(Authentication usuario, @Valid @RequestBody DatosPerfil datos) {
+    void modificar(@Parameter(hidden = true) Authentication usuario, @Valid @RequestBody DatosPerfil datos) {
         service.modificar(Long.parseLong(usuario.getName()), datos.nombre(), datos.correo());
     }
     record DatosPerfil(

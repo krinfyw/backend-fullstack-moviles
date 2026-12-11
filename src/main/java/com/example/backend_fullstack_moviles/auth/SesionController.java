@@ -1,6 +1,7 @@
 package com.example.backend_fullstack_moviles.auth;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
@@ -24,6 +25,8 @@ class SesionController {
     // Este endpoint lo confirma contra la base para que el frontend revalide al recargar.
     @GetMapping("/api/v1/auth/sesion")
     @Operation(summary = "Devuelve la cuenta del token si sigue activa y con el mismo rol")
+    @ApiResponse(responseCode = "200", description = "La sesión sigue vigente")
+    @ApiResponse(responseCode = "401", description = "Token vencido, cuenta desactivada o rol cambiado")
     SesionActual sesion(@AuthenticationPrincipal Jwt jwt) {
         long id;
         try {
