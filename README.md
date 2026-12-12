@@ -2,7 +2,7 @@
 
 API REST de la tienda online de instrumentos y equipos musicales Sonido Vivo, desarrollada con Spring Boot para DSY1104 Desarrollo Fullstack II, Duoc UC, 2026.
 
-El backend implementa registro, autenticación con JWT, revalidación de sesión, administración de usuarios, consulta del catálogo, administración de productos, creación y consulta de pedidos con su comprobante, y gestión del estado de los pedidos.
+El backend implementa registro, autenticación con JWT, revalidación de sesión, administración de usuarios, perfil propio, consulta del catálogo, administración de productos y categorías, control de stock, creación y consulta de pedidos con su comprobante, gestión del estado de los pedidos y reportes de ventas.
 
 Repositorio del frontend: [audio-vivo-react](https://github.com/martin-perezr/audio-vivo-react).
 
@@ -57,12 +57,15 @@ Todas las rutas de esta tabla tienen el prefijo `/api/v1`.
 | POST | `/auth/register` | Público | Registra un cliente. |
 | POST | `/auth/login` | Público | Devuelve un JWT y los datos del usuario. |
 | GET | `/auth/sesion` | Autenticado | Comprueba que la cuenta siga activa y conserve el rol del token. |
+| GET | `/perfil` | Autenticado | Devuelve los datos de la cuenta propia. |
+| PUT | `/perfil` | Autenticado | Modifica el nombre y el correo propios. |
 | GET | `/usuarios` | ADMIN | Lista usuarios. |
 | GET | `/usuarios/{id}` | ADMIN | Consulta un usuario por su ID. |
 | POST | `/usuarios` | ADMIN | Crea un usuario con el rol indicado. |
 | PUT | `/usuarios/{id}` | ADMIN | Modifica nombre y correo. |
 | PUT | `/usuarios/{id}/activar` | ADMIN | Reactiva una cuenta. |
 | DELETE | `/usuarios/{id}` | ADMIN | Desactiva una cuenta. |
+| PUT | `/usuarios/{id}/rol` | ADMIN | Cambia el rol de una cuenta. |
 | GET | `/catalogo/categorias` | Público | Lista las categorías activas. |
 | GET | `/catalogo/productos` | Público | Lista los productos activos de categorías activas. |
 | GET | `/admin/categorias` | ADMIN | Lista todas las categorías, incluidas las desactivadas. |
@@ -71,6 +74,7 @@ Todas las rutas de esta tabla tienen el prefijo `/api/v1`.
 | DELETE | `/admin/categorias/{id}` | ADMIN | Desactiva una categoría (la oculta junto con sus productos). |
 | PUT | `/admin/categorias/{id}/activar` | ADMIN | Reactiva una categoría. |
 | GET | `/admin/productos` | ADMIN | Lista todos los productos, incluidos los desactivados. |
+| GET | `/admin/productos/criticos` | ADMIN | Lista los productos activos con stock crítico. |
 | POST | `/admin/productos` | ADMIN | Crea un producto. |
 | PUT | `/admin/productos/{id}` | ADMIN | Modifica un producto. |
 | DELETE | `/admin/productos/{id}` | ADMIN | Desactiva un producto (lo retira del catálogo sin borrarlo). |
@@ -78,11 +82,12 @@ Todas las rutas de esta tabla tienen el prefijo `/api/v1`.
 | POST | `/pedidos` | CLIENTE | Crea un pedido y descuenta stock. |
 | GET | `/pedidos/mis` | CLIENTE | Lista el resumen de los pedidos del usuario autenticado (historial). |
 | GET | `/pedidos/{id}` | CLIENTE | Devuelve el detalle de un pedido propio (comprobante). |
-| GET | `/admin/pedidos` | ADMIN, VENDEDOR | Lista todos los pedidos. |
+| GET | `/admin/pedidos` | ADMIN, VENDEDOR | Lista todos los pedidos o, con `?usuarioId=`, los de un cliente. |
 | GET | `/admin/pedidos/{id}` | ADMIN, VENDEDOR | Devuelve el detalle de cualquier pedido. |
 | PUT | `/admin/pedidos/{id}/estado` | ADMIN, VENDEDOR | Cambia el estado de un pedido. |
 | GET | `/gestion/productos` | ADMIN, VENDEDOR | Lista todos los productos con su stock. |
 | PUT | `/gestion/productos/{id}/stock` | ADMIN, VENDEDOR | Actualiza el stock de un producto. |
+| GET | `/admin/reportes/ventas` | ADMIN | Devuelve las ventas de un período, por estado y por día. |
 
 El pedido se asocia al usuario identificado por el JWT.
 El servidor obtiene los precios desde la base de datos y calcula el total.
@@ -115,6 +120,30 @@ El registro público crea cuentas de cliente.
 Su valor por defecto es `SONIDO_VIVO`.
 
 La respuesta incluye `id`, `nombre`, `rol`, `token` y `expiraEnSegundos`.
+
+### Perfil y roles
+
+Cuerpo de `PUT /perfil`:
+
+```json
+{
+  "nombre": "Ana Rojas",
+  "correo": "ana@correo.cl"
+}
+```
+
+El perfil no permite cambiar el rol. Un correo que ya usa otra cuenta responde `409`.
+
+Cuerpo de `PUT /usuarios/{id}/rol`:
+
+```json
+{
+  "rol": "VENDEDOR"
+}
+```
+
+`rol` acepta `CLIENTE`, `VENDEDOR` o `ADMIN`.
+Un administrador no puede cambiar su propio rol: responde `409`.
 
 ### Creación de pedidos
 
@@ -154,6 +183,7 @@ Cuerpo de `POST /admin/productos` y `PUT /admin/productos/{id}`:
   "marca": "Yamaha",
   "modelo": "F310",
   "precio": 159990,
+  "precioAnterior": 189990,
   "stock": 10,
   "descripcion": "Guitarra acústica de cuerdas de acero.",
   "imagen": "guitarra-f310.jpg"
@@ -161,6 +191,7 @@ Cuerpo de `POST /admin/productos` y `PUT /admin/productos/{id}`:
 ```
 
 `codigo`, `categoriaId`, `nombre`, `marca` y `precio` son obligatorios; `precio` debe ser mayor que 0 y `stock` no puede ser negativo.
+`precioAnterior` es opcional y debe ser mayor que `precio`; con él, el producto queda en oferta.
 Un código repetido responde `409` y una categoría inexistente responde `400`.
 
 ### Stock (vendedor)
@@ -176,6 +207,11 @@ Cuerpo de `PUT /gestion/productos/{id}/stock`:
 
 `stock` es obligatorio y va de `0` a `100000`; fuera de ese rango responde `400`.
 Un producto inexistente responde `404`. Solo cambia el stock: precio, datos y estado del producto siguen siendo del ADMIN.
+
+### Stock crítico
+
+`GET /admin/productos/criticos` devuelve los productos activos con 3 unidades o menos, incluidos los agotados.
+El límite se puede cambiar con `?umbral=5`. Un umbral negativo responde `400`.
 
 ### Categorías
 
@@ -239,6 +275,29 @@ El estado acepta `preparacion`, `despachado` o `entregado`, en mayúsculas o min
 
 Una transición no permitida, como retroceder o despachar un pedido de retiro, responde `409`.
 Un estado desconocido, o despachar sin código de seguimiento, responde `400`.
+
+### Reportes de ventas
+
+`GET /admin/reportes/ventas?desde=2026-12-01&hasta=2026-12-31` devuelve el total vendido, la cantidad de pedidos y el detalle por estado y por día:
+
+```json
+{
+  "desde": "2026-12-01",
+  "hasta": "2026-12-31",
+  "totalVendido": 389970,
+  "cantidadPedidos": 3,
+  "porEstado": [
+    { "estado": "preparacion", "pedidos": 1, "total": 129990 },
+    { "estado": "entregado", "pedidos": 2, "total": 259980 }
+  ],
+  "porDia": [
+    { "dia": "2026-12-15", "pedidos": 3, "total": 389970 }
+  ]
+}
+```
+
+Las fechas son opcionales y van en formato `AAAA-MM-DD`. Sin fechas usa los últimos 30 días.
+Una fecha mal escrita, o `desde` posterior a `hasta`, responde `400`.
 
 ### Códigos de respuesta
 
@@ -346,6 +405,7 @@ Las migraciones están en `src/main/resources/db/migration`.
 | V3 | Carga el catálogo inicial. |
 | V4 | Agrega el estado `activo` a las categorías. |
 | V5 | Agrega el código de seguimiento y las fechas de despacho y entrega a los pedidos. |
+| V6 | Agrega el precio anterior a los productos y marca cinco ofertas iniciales. |
 
 Los cambios posteriores al esquema deben incorporarse mediante nuevas migraciones, conservando las que ya fueron aplicadas.
 
@@ -391,6 +451,7 @@ erDiagram
         bigint categoria_id FK
         varchar nombre
         int precio
+        int precio_anterior
         int stock
         boolean activo
     }
@@ -467,11 +528,12 @@ Al recargar una ruta protegida, el frontend consulta `GET /api/v1/auth/sesion` p
 ## Organización del backend
 
 - `auth`: registro, login, JWT, seguridad, CORS y revalidación de sesión.
-- `usuarios`: consulta, creación, modificación, activación y desactivación de usuarios.
+- `usuarios`: consulta, creación, modificación, activación, desactivación y cambio de rol de usuarios, y perfil propio.
 - `catalogo`: consulta pública de categorías y productos activos.
 - `categorias`: administración de categorías (crear, modificar, desactivar y reactivar).
-- `productos`: administración de productos (crear, modificar, desactivar y reactivar) y actualización de stock para el vendedor.
+- `productos`: administración de productos (crear, modificar, desactivar y reactivar), stock crítico y actualización de stock para el vendedor.
 - `pedidos`: creación de pedidos, cálculo del total, descuento de stock, historial y comprobante del cliente, y consulta y cambio de estado para administración y ventas.
+- `reportes`: ventas por período, agrupadas por estado y por día.
 - `OpenApiConfig.java`: configuración de OpenAPI y autenticación Bearer en Swagger.
 - `src/main/resources/db/migration`: migraciones de Flyway.
 
